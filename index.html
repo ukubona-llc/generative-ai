@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generative AI · Ukubona Evidence Layer</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@300;400;500&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  :root[data-theme="dark"] {
+    --bg: #0d0a09;
+    --bg2: #1a1410;
+    --bg3: #251e18;
+    --border: rgba(255,255,255,0.07);
+    --border-accent: rgba(255,180,60,0.25);
+    --text: #e8ddd0;
+    --text-dim: #7a6a58;
+    --text-bright: #fff8f0;
+    --accent: #f0a030;
+    --accent2: #ffc870;
+    --accent-glow: rgba(240,160,48,0.12);
+    --phase-color: #f0a030;
+    --tag-bg: rgba(240,160,48,0.07);
+    --tag-border: rgba(240,160,48,0.2);
+    --toggle-bg: #251e18;
+    --card-shadow: 0 4px 40px rgba(0,0,0,0.5);
+  }
+  :root[data-theme="light"] {
+    --bg: #faf6ee;
+    --bg2: #f2ebe0;
+    --bg3: #e8dfd0;
+    --border: rgba(0,0,0,0.08);
+    --border-accent: rgba(160,80,0,0.2);
+    --text: #302010;
+    --text-dim: #9a8060;
+    --text-bright: #100800;
+    --accent: #b06010;
+    --accent2: #d08020;
+    --accent-glow: rgba(176,96,16,0.08);
+    --phase-color: #b06010;
+    --tag-bg: rgba(176,96,16,0.06);
+    --tag-border: rgba(176,96,16,0.18);
+    --toggle-bg: #e0d8c8;
+    --card-shadow: 0 4px 40px rgba(0,0,0,0.08);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Crimson Pro', Georgia, serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    transition: background 0.4s, color 0.4s;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 3rem 2rem 6rem;
+  }
+
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 3.5rem;
+    gap: 1rem;
+  }
+
+  .breadcrumb {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 0.6rem;
+  }
+  .breadcrumb span { color: var(--accent); }
+
+  .layer-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--tag-bg);
+    border: 1px solid var(--tag-border);
+    border-radius: 2px;
+    padding: 0.25rem 0.65rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+  .layer-badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.3; transform: scale(0.6); }
+  }
+
+  h1 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: clamp(2.2rem, 5vw, 3.2rem);
+    font-weight: 700;
+    color: var(--text-bright);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  h1 em { font-style: italic; color: var(--accent2); }
+
+  .toggle {
+    flex-shrink: 0;
+    background: var(--toggle-bg);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    width: 44px;
+    height: 24px;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.3s;
+    margin-top: 0.5rem;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    transition: transform 0.3s;
+  }
+  [data-theme="light"] .toggle::after { transform: translateX(20px); }
+
+  .phase-strip {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .phase-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .phase-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--phase-color);
+    background: var(--tag-bg);
+    border: 1px solid var(--tag-border);
+    padding: 0.2rem 0.5rem;
+    border-radius: 2px;
+  }
+  .algebra {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    margin-left: auto;
+    letter-spacing: 0.05em;
+  }
+
+  .lead {
+    font-size: 1.25rem;
+    line-height: 1.7;
+    color: var(--text);
+    font-weight: 300;
+    margin-bottom: 2.5rem;
+    font-style: italic;
+  }
+
+  .section {
+    margin-bottom: 2.5rem;
+    padding-bottom: 2.5rem;
+    border-bottom: 1px solid var(--border);
+    animation: fadeUp 0.6s ease both;
+  }
+  .section:last-child { border-bottom: none; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .section:nth-child(1) { animation-delay: 0.1s; }
+  .section:nth-child(2) { animation-delay: 0.2s; }
+  .section:nth-child(3) { animation-delay: 0.3s; }
+  .section:nth-child(4) { animation-delay: 0.4s; }
+  .section:nth-child(5) { animation-delay: 0.5s; }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 0.7rem;
+  }
+  .section h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    font-weight: 400;
+    color: var(--text-bright);
+    margin-bottom: 0.9rem;
+    line-height: 1.3;
+  }
+  .section p {
+    font-size: 1.05rem;
+    line-height: 1.75;
+    color: var(--text);
+    font-weight: 300;
+  }
+  .section p + p { margin-top: 0.8rem; }
+  .hl { color: var(--accent2); font-style: italic; }
+
+  .example-box {
+    margin-top: 1.2rem;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    padding: 1rem 1.2rem;
+    border-radius: 0 4px 4px 0;
+  }
+  .example-box .ex-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+  .example-box p { font-size: 0.95rem !important; line-height: 1.65 !important; }
+
+  /* Output types */
+  .output-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+    margin-top: 1rem;
+  }
+  @media (max-width: 500px) { .output-grid { grid-template-columns: 1fr; } }
+
+  .output-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    padding: 0.8rem 1rem;
+    border-radius: 4px;
+    transition: border-color 0.2s;
+  }
+  .output-card:hover { border-color: var(--tag-border); }
+  .output-card .oc-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--accent);
+    letter-spacing: 0.06em;
+    margin-bottom: 0.3rem;
+  }
+  .output-card .oc-desc {
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    line-height: 1.45;
+    font-family: 'Crimson Pro', serif;
+  }
+
+  /* Think-ChatGPT note */
+  .aside-note {
+    margin-top: 1.2rem;
+    padding: 0.8rem 1rem;
+    background: var(--tag-bg);
+    border: 1px solid var(--tag-border);
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--text-dim);
+    line-height: 1.5;
+    letter-spacing: 0.03em;
+  }
+  .aside-note strong { color: var(--accent); font-weight: 500; }
+
+  .foot-nav {
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+  }
+  .nav-link {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: gap 0.2s;
+  }
+  .nav-link.prev::before { content: '←'; }
+  .nav-link.next::after { content: '→'; }
+  .nav-link:hover { gap: 0.9rem; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="header">
+    <div>
+      <div class="breadcrumb">Ukubona · WHO India Evidence Synthesis · <span>Layer IV</span></div>
+      <div class="layer-badge">Generative AI · Phase IV · Eigenmode</div>
+      <h1><em>Generative</em> AI</h1>
+    </div>
+    <button class="toggle" onclick="toggleTheme()" aria-label="Toggle theme"></button>
+  </div>
+
+  <div class="phase-strip">
+    <span class="phase-label">V4 Phase</span>
+    <span class="phase-tag">IV · Eigenmode</span>
+    <span class="phase-tag">γ|ε_FGT|²</span>
+    <span class="algebra">synthesis · reports · policy briefs · insights</span>
+  </div>
+
+  <p class="lead">The layer your stakeholders actually see — transforming extracted evidence into synthesis narratives, policy briefs, and decision-ready insights. Think ChatGPT. Think more carefully than that.</p>
+
+  <div class="section">
+    <div class="section-label">What it is</div>
+    <h2>Language generation from structured evidence inputs</h2>
+    <p>Generative AI synthesises findings into human-readable outputs — reports, policy briefs, executive summaries, and narrative interpretations of data. It operates at Phase IV (Eigenmode, γ|ε_FGT|²), where the evidence has already been extracted and structured by Agentic AI, and now needs to be <span class="hl">compressed into argument</span>.</p>
+    <p>The shorthand "think: ChatGPT" in the original table is both accurate and insufficient. ChatGPT is an instance of Generative AI. But Generative AI in evidence synthesis is not chatting — it is drafting policy-grade documents from curated inputs, with specific output formats, citation requirements, and audience constraints.</p>
+    <div class="aside-note">
+      <strong>Note on the "think: ChatGPT" shorthand</strong> — The reference is to the generation capability, not the product. In practice, Claude, Gemini, and domain-fine-tuned models often outperform ChatGPT on structured synthesis tasks. The product is less important than the prompt engineering and the quality of the structured input it receives.
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Outputs it produces</div>
+    <h2>What Phase IV actually delivers</h2>
+    <div class="output-grid">
+      <div class="output-card">
+        <div class="oc-title">Policy Brief</div>
+        <div class="oc-desc">4–8 page decision-ready synthesis for ministry or WHO leadership</div>
+      </div>
+      <div class="output-card">
+        <div class="oc-title">Evidence Table Narrative</div>
+        <div class="oc-desc">Prose interpretation of extraction tables, contextualised for setting</div>
+      </div>
+      <div class="output-card">
+        <div class="oc-title">GRADE Summary</div>
+        <div class="oc-desc">Structured certainty-of-evidence statements across outcomes</div>
+      </div>
+      <div class="output-card">
+        <div class="oc-title">Executive Summary</div>
+        <div class="oc-desc">1-page synthesis for non-technical stakeholders</div>
+      </div>
+      <div class="output-card">
+        <div class="oc-title">Discussion Section</div>
+        <div class="oc-desc">Contextualisation of findings against India-specific health system constraints</div>
+      </div>
+      <div class="output-card">
+        <div class="oc-title">Recommendation Draft</div>
+        <div class="oc-desc">Provisional recommendations with evidence grading, for human revision</div>
+      </div>
+    </div>
+    <div class="example-box">
+      <div class="ex-label">WHO India · Practical example</div>
+      <p>After agentic extraction of 140 papers on CHW cost-effectiveness, Generative AI produces a first draft of a WHO-formatted policy brief — including regional variation summary, ICER comparison table narrative, India-specific context paragraph referencing ASHA programme data, and tiered recommendations for the NHM technical committee. Human economists revise and validate before submission.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Critical distinction</div>
+    <h2>Synthesis from evidence versus generation from memory</h2>
+    <p>The failure mode of Generative AI in evidence work is using it as a substitute for evidence — asking it to <span class="hl">generate findings it was not given</span>. A well-configured synthesis pipeline feeds the model extracted data and instructs it to synthesise only from that input. An ill-configured one asks it to summarise a research area from its training data, which may be outdated, biased toward English-language high-income-country literature, and impossible to verify.</p>
+    <p>The Eigenmode algebra (γ|ε_FGT|²) reflects this: the output is a transformation of structured evidence inputs, not a free generation. The γ coefficient is a weighting term — not all evidence is synthesised equally.</p>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Audience calibration</div>
+    <h2>The same evidence, four different registers</h2>
+    <p>One of Generative AI's most practically valuable capabilities for WHO India is <span class="hl">register switching</span>: taking the same extracted evidence and producing a technical annex for economists, an accessible summary for programme managers, a bullet-point briefing for political advisors, and a plain-language version for community consultation — without the human team rewriting each from scratch.</p>
+  </div>
+
+  <div class="foot-nav">
+    <a class="nav-link prev" href="agentic-ai.html">Agentic AI</a>
+    <a class="nav-link next" href="embodied-ai.html">Embodied AI</a>
+  </div>
+</div>
+
+<script>
+  function toggleTheme() {
+    const root = document.documentElement;
+    root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  }
+</script>
+</body>
+</html>
